@@ -1,4 +1,5 @@
-using System;
+using System.Threading;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,16 +15,17 @@ namespace Prac2.MessagePopup
         [SerializeField] private TextMeshProUGUI oneButtonLabel;
         [SerializeField] private TextMeshProUGUI twoButtonLabel;
 
-        public void Show(MessagePopupData data, Action onClickOne, Action onClickTwo)
+        public async Task<bool> ShowAsync(MessagePopupData data, CancellationToken token)
         {
+            TaskCompletionSource<bool> taskCompletionSource = new TaskCompletionSource<bool>();
             oneButton.onClick.AddListener(() =>
             {
-                onClickOne?.Invoke();
+                taskCompletionSource.TrySetResult(true);
                 Destroy(gameObject);
             });
             twoButton.onClick.AddListener(() =>
             {
-                onClickTwo?.Invoke();
+                taskCompletionSource.TrySetResult(false);
                 Destroy(gameObject);
             });
             titleText.SetText(data.Title);
@@ -31,6 +33,11 @@ namespace Prac2.MessagePopup
             oneButtonLabel.SetText(data.OneButtonLabel);
             twoButtonLabel.SetText(data.TwoButtonLabel);
             twoButton.gameObject.SetActive(data.PopupType == MessagePopupType.TwoButtonPopup);
+
+            using (token.Register(() => taskCompletionSource.TrySetCanceled(token)))
+            {
+                return await taskCompletionSource.Task;
+            }
         }
     }
 }
