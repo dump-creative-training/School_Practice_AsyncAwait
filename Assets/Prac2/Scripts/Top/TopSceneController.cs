@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using Prac2.MessagePopup;
-using System;
+using System.Threading.Tasks;
 
 namespace Prac2.Top
 {
@@ -12,20 +12,30 @@ namespace Prac2.Top
 
         void Start()
         {
-            leftButton.onClick.AddListener(ShowOneButtonPopup);
-            rightButton.onClick.AddListener(ShowTwoButtonPopup);
+            leftButton.onClick.AddListener(() => _ = ShowOneButtonPopupAsync());
+            rightButton.onClick.AddListener(() => _ = ShowTwoButtonPopupAsync());
         }
 
-        private void ShowOneButtonPopup()
+        private async Task ShowOneButtonPopupAsync()
         {
             MessagePopupData data = MessagePopupData.CreateOneButtonData("OneButton", "Tap the button to close this popup.");
-            MessagePopupUseCase.ShowPopup(data, () => Debug.Log("On click ok button."));
+            await MessagePopupUseCase.ShowPopupAsync(data, destroyCancellationToken);
+            Debug.Log("On click ok button.");
         }
 
-        private void ShowTwoButtonPopup()
+        private async Task ShowTwoButtonPopupAsync()
         {
             MessagePopupData data = MessagePopupData.CreateTwoButtonData("TwoButton", "Tap the button to close this popup.\nEach button triggers a different callback.");
-            MessagePopupUseCase.ShowPopup(data, () => Debug.Log("On click yes button."), () => Debug.Log("On click no button"));
+            bool isOk = await MessagePopupUseCase.ShowPopupAsync(data, destroyCancellationToken);
+
+            if (isOk)
+            {
+                Debug.Log("On click yes button.");
+            }
+            else
+            {
+                Debug.Log("On click no button");
+            }
         }
     }
 }
